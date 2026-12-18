@@ -65,15 +65,35 @@ function update(){let t=total(),pct=Math.min(100,t);$('fillText').textContent=Ma
 $('mixList').innerHTML=mix.length?mix.map(x=>'<div class="mix-row"><span>'+metals[x.index].name+' ('+metals[x.index].symbol+')</span><strong>'+x.amount.toFixed(1).replace('.',',')+'%</strong></div>').join(''):'<div class="mix-row"><span>Пока нет добавленных металлов</span><strong>—</strong></div>';
 document.querySelectorAll('.amount').forEach(b=>{let a=b.dataset.amount==='rest'?100-t:+b.dataset.amount;b.disabled=t>=99.999||a>100-t+0.001});
 if(t>=99.999)analyze();else{$('resultTitle').textContent='Ожидание смеси';$('resultText').textContent='Добавь ещё металлы до заполнения чаши.'}}
-function analyze(){let sorted=[...mix].sort((a,b)=>b.amount-a.amount),names=sorted.map(x=>metals[x.index].name),syms=sorted.map(x=>metals[x.index].symbol);let title='Многокомпонентный состав';let text='Смесь содержит '+sorted.map(x=>metals[x.index].name+' — '+Math.round(x.amount)+'%').join(', ')+'. Точное поведение реального сплава зависит от технологии и фазового состава.';
-let has=s=>syms.includes(s),pct=s=>sorted.find(x=>metals[x.index].symbol===s)?.amount||0;
-if(syms.length===2&&has('Cu')&&has('Zn')){title='Латунь';text='Сплав меди и цинка. Латуни обычно пластичны, хорошо обрабатываются и устойчивы к коррозии.'}
-else if(syms.length===2&&has('Cu')&&has('Sn')){title='Бронза';text='Классическая оловянная бронза — сплав меди с оловом. Отличается хорошими литейными свойствами и износостойкостью.'}
-else if(has('Fe')&&(has('Cr')||has('Ni'))){title='Стальной сплав';text='Железная основа с легирующими элементами. Хром может повышать коррозионную стойкость, никель — вязкость и прочность.'}
-else if(has('Al')&&has('Cu')){title='Алюминиевый сплав';text='Медь может быть легирующим компонентом алюминиевых сплавов, например в семействе дюралюминов. Свойства зависят от точного состава и обработки.'}
-else if(has('Sn')&&has('Pb')){title='Оловянно-свинцовый сплав';text='Исторически применявшийся мягкий припой. Свинец токсичен, поэтому такой состав не подходит для бытового самостоятельного использования.'}
-else if(syms.length===1){title='Чистый металл';text='В чаше только '+names[0]+'. Это не сплав, а условно чистый металл.'}
-$('resultTitle').textContent=title;$('resultText').textContent=text}
+function analyze(){
+let sorted=[...mix].sort((a,b)=>b.amount-a.amount),names=sorted.map(x=>metals[x.index].name),syms=sorted.map(x=>metals[x.index].symbol);
+const has=s=>syms.includes(s), pct=s=>sorted.find(x=>metals[x.index].symbol===s)?.amount||0;
+const formula=syms.join('–');
+let title='',text='';
+const exact=(t,d)=>{title=t;text=d};
+if(syms.length===1) exact('Чистый металл: '+names[0],names[0]+' ('+syms[0]+') — в чаше только один химический элемент. Это не сплав.');
+else if(syms.length===2&&has('Cu')&&has('Zn')) exact('Латунь (Cu–Zn)','Медно-цинковый сплав. Конкретная марка латуни определяется долями меди и цинка и возможными добавками.');
+else if(syms.length===2&&has('Cu')&&has('Sn')) exact('Оловянная бронза (Cu–Sn)','Сплав меди с оловом. Составы и марки бронзы различаются по содержанию олова.');
+else if(syms.length===2&&has('Au')&&has('Ag')) exact('Золотосеребряный сплав — электрум (Au–Ag)','Природный или искусственный сплав золота и серебра; оттенок зависит от соотношения компонентов.');
+else if(syms.length===2&&has('Au')&&has('Cu')) exact('Золотомедный сплав (Au–Cu)','Сплав золота с медью. Используется, в частности, для получения красных и розовых оттенков золота; точная проба зависит от долей.');
+else if(syms.length===2&&has('Cu')&&has('Ni')) exact('Медно-никелевый сплав (Cu–Ni)','Система медь–никель; к её известным разновидностям относятся купроникель и мельхиор (составы отличаются).');
+else if(syms.length===2&&has('Al')&&has('Fe')) exact('Алюминиево-железный сплав (Al–Fe)','Точное название по этим двум элементам — алюминиево-железный сплав. В системе Al–Fe возможны разные интерметаллидные фазы; по одним объёмным долям конкретную фазу определить нельзя.');
+else if(syms.length===2&&has('Sn')&&has('Pb')) exact('Оловянно-свинцовый сплав (Sn–Pb)','Сплав олова и свинца; известен как мягкий припой ПОС, но марка ПОС определяется точным составом. Свинец токсичен.');
+else if(syms.length===2&&has('Fe')&&has('C')) exact('Сталь или чугун (Fe–C)','Название зависит от содержания углерода и структуры. В этой модели углерод отдельно не представлен, поэтому такая комбинация не распознаётся как сталь автоматически.');
+else if(syms.length===3&&has('Cu')&&has('Ni')&&has('Zn')) exact('Нейзильбер (Cu–Ni–Zn)','Медно-никелево-цинковый сплав, также известный как никелевое серебро. Серебра в нём нет.');
+else if(syms.length===3&&has('Cu')&&has('Sn')&&has('Zn')) exact('Оловянно-цинковая бронза (Cu–Sn–Zn)','Медный сплав с оловом и цинком; конкретная марка зависит от процентного состава.');
+else if(syms.length===3&&has('Cu')&&has('Zn')&&has('Pb')) exact('Свинцовистая латунь (Cu–Zn–Pb)','Латунь со свинцовой добавкой; свинец улучшает обрабатываемость, но токсичен.');
+else if(syms.length>=3&&has('Fe')&&has('Cr')&&has('Ni')) exact('Хромоникелевая нержавеющая сталь (Fe–Cr–Ni)','Семейство нержавеющих сталей. Для определения конкретной марки нужны точные массовые доли и сведения о структуре.');
+else if(syms.length>=3&&has('Al')&&has('Cu')&&has('Mg')) exact('Алюминиевый сплав системы Al–Cu–Mg','К этой системе относятся дюралюмины; конкретную марку нельзя определить без точного состава и других легирующих добавок.');
+else {
+const ordered=sorted.map(x=>metals[x.index].name.toLowerCase());
+const label=ordered.join('–');
+exact(names.length+'-компонентный сплав: '+label+' ('+formula+')','Общепринятого отдельного названия для этого сочетания не установлено. Точное обозначение по составу: '+formula+'. Доли в чаше показаны как объёмные проценты, а не массовые; поэтому они не определяют марку или фазовый состав.');
+}
+const composition=sorted.map(x=>metals[x.index].name+' — '+x.amount.toFixed(1).replace('.',',')+'%').join('; ');
+$('resultTitle').textContent=title;
+$('resultText').textContent=text+' Состав в симуляторе: '+composition+'.';
+}
 $('reset').onclick=()=>{mix=[];update()};renderMetals();updateSelected();update();
 </script>
 </body></html>
